@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Miernik dźwięku</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #1e1e2f, #3a3a5f);
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+
+  .container {
+    background: rgba(255,255,255,0.1);
+    padding: 30px;
+    border-radius: 20px;
+    text-align: center;
+    backdrop-filter: blur(10px);
+    width: 300px;
+  }
+
+  .db {
+    font-size: 48px;
+    margin: 20px 0;
+  }
+
+  input[type=range] {
+    width: 100%;
+  }
+
+  .threshold {
+    margin-top: 10px;
+    font-size: 18px;
+  }
+
+  .status {
+    margin-top: 15px;
+    font-weight: bold;
+  }
+
+  .alert {
+    color: #ff4d4d;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>🎤 Miernik dźwięku</h2>
+  
+  <div class="db" id="db">0 dB</div>
+  
+  <input type="range" id="threshold" min="10" max="100" value="70">
+  <div class="threshold">Próg: <span id="thresholdValue">70</span> dB</div>
+  
+  <div class="status" id="status">OK</div>
+  
+  <audio id="alarm" src="danger.mp3"></audio>
+</div>
+
+<script>
+navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+  const audioContext = new AudioContext();
+  const mic = audioContext.createMediaStreamSource(stream);
+  const analyser = audioContext.createAnalyser();
+  mic.connect(analyser);
+
+  const data = new Uint8Array(analyser.frequencyBinCount);
+
+  const dbDisplay = document.getElementById("db");
+  const thresholdSlider = document.getElementById("threshold");
+  const thresholdValue = document.getElementById("thresholdValue");
+  const status = document.getElementById("status");
+  const alarm = document.getElementById("alarm");
+
+  thresholdSlider.oninput = () => {
+    thresholdValue.textContent = thresholdSlider.value;
+  };
+
+  function checkSound() {
+    analyser.getByteFrequencyData(data);
+    let sum = data.reduce((a, b) => a + b, 0);
+    let avg = sum / data.length;
+
+    let db = Math.round(avg);
+    dbDisplay.textContent = db + " dB";
+
+    if (db > thresholdSlider.value) {
+      status.textContent = "🔴 ZA GŁOŚNO!";
+      status.classList.add("alert");
+      alarm.currentTime = 0;
+      alarm.play();
+    } else {
+      status.textContent = "🟢 OK";
+      status.classList.remove("alert");
+    }
+
+    requestAnimationFrame(checkSound);
+  }
+
+  checkSound();
+});
+</script>
+
+</body>
+</html>
